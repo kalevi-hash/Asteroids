@@ -61,6 +61,17 @@ public class ShipController : MonoBehaviour
     Vector3 posicionInicial;
     // Referencia al GameManager para consultar estado (pausa/game over).
     GameManager game;
+    GameObject shield;
+    float tripleUntil;
+    float protectedUntil;
+
+    public bool Collect(PowerUp.Kind type)
+    {
+        if (!active || game.IsPaused() || game.IsGameOver()) return false;
+        if (type == PowerUp.Kind.Triple) tripleUntil = Time.time + 8f;
+        else if (!shield) shield = PowerUp.CreateShield(transform);
+        return true;
+    }
 
     void Start()
     {
@@ -92,7 +103,17 @@ public class ShipController : MonoBehaviour
             Vector3 shootPosition = new Vector3(position.x, position.y + SHOOT_OFFSET, position.z);
             
             // Instanciar proyectil en la posición calculada.
-            Instantiate(shoot, shootPosition, Quaternion.identity);
+            Fire(shootPosition);
+        }
+    }
+
+    void Fire(Vector3 shootPosition)
+    {
+        Instantiate(shoot, shootPosition, Quaternion.identity);
+        if (Time.time < tripleUntil)
+        {
+            Instantiate(shoot, shootPosition, Quaternion.Euler(0, 0, 18));
+            Instantiate(shoot, shootPosition, Quaternion.Euler(0, 0, -18));
         }
     }
 
@@ -173,6 +194,16 @@ public class ShipController : MonoBehaviour
     */
     void DestroyShip()
     {
+        if (!active || Time.time < protectedUntil) return;
+        if (shield)
+        {
+            Destroy(shield);
+            shield = null;
+            // Evita que varios fragmentos del mismo choque consuman una vida.
+            protectedUntil = Time.time + .5f;
+            return;
+        }
+
         // Desactivar nave inmediatamente para evitar inputs durante destrucción.
         active = false;
 

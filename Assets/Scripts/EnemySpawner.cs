@@ -39,6 +39,21 @@ public class EnemySpawner : MonoBehaviour
     {
         // Iniciar corrutina de generación continua de enemigos.
         StartCoroutine("EnemySpawn");
+        StartCoroutine(SpawnPowerUps());
+    }
+
+    IEnumerator SpawnPowerUps()
+    {
+        yield return new WaitForSeconds(1f);
+        bool triple = true;
+        float x = 0;
+        while (!GameManager.GetInstance().IsGameOver())
+        {
+            PowerUp.Spawn(triple ? PowerUp.Kind.Triple : PowerUp.Kind.Shield, x);
+            triple = !triple;
+            x = Random.Range(MIN_X, MAX_X);
+            yield return new WaitForSeconds(6f);
+        }
     }
 
     /*
